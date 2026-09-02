@@ -3,6 +3,7 @@ module github.com/ko4garM/final-task
 go 1.25.0
 
 require (
+	github.com/golang-jwt/jwt/v4 v4.5.2
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/stretchr/testify v1.11.1
 	modernc.org/sqlite v1.55.0
