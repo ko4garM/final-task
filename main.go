@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/ko4garM/final-task/internal/api"
 	"github.com/ko4garM/final-task/internal/auth"
@@ -20,7 +21,8 @@ func main() {
 
 	// Инициализируем базу данных
 	if err := db.Init(dbFile); err != nil {
-		log.Fatalf("Ошибка инициализации БД: %v", err)
+		log.Printf("Ошибка инициализации БД: %v", err)
+		os.Exit(1)
 	}
 
 	defer db.Close()
@@ -64,7 +66,8 @@ func main() {
 	log.Printf("Откройте http://localhost:%s в браузере", port)
 
 	if err := http.ListenAndServe(":"+port, nil); err != nil {
-		log.Fatalf("Ошибка запуска сервера: %v", err)
+		log.Printf("Ошибка запуска сервера: %v", err)
+		os.Exit(1)
 	}
 
 }

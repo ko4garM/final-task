@@ -10,11 +10,6 @@ import (
 
 // GetTaskHandler обработчик для получения задачи по ID
 func GetTaskHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		writeJSON(w, map[string]string{"error": "Метод не поддерживается"}, http.StatusMethodNotAllowed)
-		return
-	}
-
 	id := r.URL.Query().Get("id")
 	if id == "" {
 		writeJSON(w, map[string]string{"error": "Не указан идентификатор"}, http.StatusBadRequest)
@@ -35,10 +30,6 @@ func GetTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 // UpdateTaskHandler обработчик для обновления задач
 func UpdateTaskHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPut {
-		writeJSON(w, map[string]string{"error": "Метод не поддерживается"}, http.StatusMethodNotAllowed)
-		return
-	}
 
 	var task db.Task
 

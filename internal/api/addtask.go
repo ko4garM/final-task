@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"time"
 
@@ -25,10 +26,6 @@ type AddTaskResponse struct {
 
 // addTaskHandler обработчик для добавления задачи
 func addTaskHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		writeJSON(w, AddTaskResponse{Error: "Метод не поддерживается"}, http.StatusMethodNotAllowed)
-		return
-	}
 
 	var req AddTaskRequest
 
@@ -37,9 +34,6 @@ func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, AddTaskResponse{Error: fmt.Sprintf("Ошибка декодирования JSON: %v", err)}, http.StatusBadRequest)
 		return
 	}
-
-	fmt.Printf("Получена задача: Date='%s', Title='%s', Comment='%s', Repeat='%s'\n",
-		req.Date, req.Title, req.Comment, req.Repeat)
 
 	// Валидируем заголовок
 	if req.Title == "" {
@@ -58,23 +52,18 @@ func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Обрабатываем дату и правило повторения
 	if err := processTaskDate(task); err != nil {
-		fmt.Printf("Ошибка даты : %v\n", err)
+		log.Printf("Ошибка даты : %v\n", err)
 		writeJSON(w, AddTaskResponse{Error: err.Error()}, http.StatusBadRequest)
 		return
 	}
 
-	fmt.Printf("Задача после обработки: Date='%s', Title='%s', Comment='%s', Repeat='%s'\n",
-		task.Date, task.Title, task.Comment, task.Repeat)
-
 	// Добавляем задачу в БД
 	id, err := db.AddTask(task)
 	if err != nil {
-		fmt.Printf("Ошибка базы данных: %v", err)
+		log.Printf("Ошибка базы данных: %v", err)
 		writeJSON(w, AddTaskResponse{Error: fmt.Sprintf("Ошибка базы данных: %v", err)}, http.StatusInternalServerError)
 		return
 	}
-
-	fmt.Printf("Задача успешно добавлена с ID: %d\n", id)
 
 	// Возвращаем успешный ответ
 	writeJSON(w, AddTaskResponse{ID: fmt.Sprintf("%d", id)}, http.StatusOK)
@@ -108,7 +97,8 @@ func processTaskDate(task *db.Task) error {
 			}
 			task.Date = nextDate
 		}
-	} else if task.Repeat != "" {
+	}
+	if task.Repeat != "" {
 		// Если дата в будущем, но есть правило - проверяем его корректность
 		_, err := NextDate(now, task.Date, task.Repeat)
 		if err != nil {

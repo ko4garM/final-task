@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/ko4garM/final-task/internal/auth"
@@ -35,7 +36,7 @@ func SingInHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Проверяем пароль
-	envPassword := getEnvPassword()
+	envPassword := GetConfig().Password
 	if envPassword == "" {
 		writeJSON(w, SingInResponse{Error: "Аутентификация не настроена"}, http.StatusInternalServerError)
 		return
@@ -72,42 +73,64 @@ func AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
 		config := GetConfig()
 		fmt.Printf("AuthMiddleware: Password='%s', Path=%s\n", config.Password, r.URL.Path)
 
-		if config.Password == "" {
+		// Если аутентификация отключена, пропускаем
+		if !auth.IsAuthEnabled() {
 			fmt.Printf("AuthMiddleware: Аутентификация ОТКЛЮЧЕНА - пропускаем\n")
 			next(w, r)
 			return
 		}
+
 		fmt.Printf("AuthMiddleware: Аутентификация ВКЛЮЧЕНА - проверяем токен\n")
-		// Если аутентификация отключена, пропускаем
-		if !auth.IsAuthEnabled() {
+
+		// Для API запросов проверяем токен
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			// Получаем токен из куки
+			var token string
+			cookie, err := r.Cookie("token")
+			if err == nil {
+				token = cookie.Value
+			}
+
+			// Если куки нет, пробуем получить токен из заголовка Authorization
+			if token == "" {
+				authHeader := r.Header.Get("Authorization")
+				if len(authHeader) > 7 && authHeader[:7] == "Bearer " {
+					token = authHeader[7:]
+				}
+			}
+
+			valid, err := auth.ValidateToken(token)
+			if err != nil || !valid {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusUnauthorized)
+				json.NewEncoder(w).Encode(map[string]string{
+					"error": "Authentication required",
+				})
+				return
+			}
 			next(w, r)
 			return
 		}
 
-		// Получаем токен из куки
-		var token string
-		cookie, err := r.Cookie("token")
-		if err == nil {
-			token = cookie.Value
-		}
+		// Для веб-страниц проверяем только корневой путь "/"
+		if r.URL.Path == "/" {
+			// Проверяем наличие токена в куках
+			cookie, err := r.Cookie("token")
+			if err != nil {
+				// Нет куки - перенаправление на логин
+				http.Redirect(w, r, "/login.html", http.StatusFound)
+				return
+			}
 
-		// Если куки нет, пробуем получить токен из заголовка Authorization
-		if token == "" {
-			authHeader := r.Header.Get("Authorization")
-			if len(authHeader) > 7 && authHeader[:7] == "Bearer " {
-				token = authHeader[7:]
+			// Проверяем валидность токена
+			valid, err := auth.ValidateToken(cookie.Value)
+			if err != nil || !valid {
+				// Невалидный токен - перенаправляем на логин
+				http.Redirect(w, r, "/login.html", http.StatusFound)
+				return
 			}
 		}
 
-		valid, err := auth.ValidateToken(token)
-		if err != nil || !valid {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusUnauthorized)
-			json.NewEncoder(w).Encode(map[string]string{
-				"error": "Authentication required",
-			})
-			return
-		}
 		next(w, r)
 	})
 }

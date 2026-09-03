@@ -7,6 +7,10 @@ import (
 	"github.com/ko4garM/final-task/internal/db"
 )
 
+const (
+	DefaultSearchLimit = 50
+)
+
 // TaskResponse структура для ответа со списком задач
 type TasksResponse struct {
 	Tasks []*db.Task `json:"tasks"`
@@ -28,10 +32,10 @@ func TasksHandler(w http.ResponseWriter, r *http.Request) {
 
 	if search != "" {
 		// Поиск по тексту или дате
-		tasks, err = db.SearchTasks(search, 50)
+		tasks, err = db.SearchTasks(search, DefaultSearchLimit)
 	} else {
 		// Получение всех задач
-		tasks, err = db.GetTasks(50)
+		tasks, err = db.GetTasks(DefaultSearchLimit)
 	}
 
 	if err != nil {

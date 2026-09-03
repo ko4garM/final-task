@@ -66,15 +66,6 @@ func TestApp(t *testing.T) {
 			return err
 		}
 
-		// Выводим отличия для отладки
-		if len(fbody) != len(body) {
-			t.Logf("Файл: %s", fname)
-			t.Logf("Ожидаемый размер: %d", len(fbody))
-			t.Logf("Фактический размер: %d", len(body))
-			t.Logf("Первые 100 символов оригинала: %s", string(fbody))
-			t.Logf("Первые 100 символов от сервера: %s", string(body))
-		}
-
 		assert.Equal(t, len(fbody), len(body),
 			`сервер возвращает для %s данные другого размера`, fname)
 		return nil

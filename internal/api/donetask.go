@@ -10,8 +10,7 @@ import (
 
 // DoneTaskHandler обработчик для отметки задачи выполненной
 func DoneTaskHandler(w http.ResponseWriter, r *http.Request) {
-	// Поддерживаем и GET и POST для совместимости с тестами
-	if r.Method != http.MethodPost && r.Method != http.MethodGet {
+	if r.Method != http.MethodPost {
 		writeJSON(w, map[string]string{"error": "Метод не поддерживается"}, http.StatusMethodNotAllowed)
 		return
 	}
